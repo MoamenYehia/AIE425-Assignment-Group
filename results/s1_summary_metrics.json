@@ -1,0 +1,10 @@
+{
+  "m_users": 3000,
+  "n_items": 1500,
+  "N_r_observed_ratings": 361814,
+  "total_possible_entries": 4500000,
+  "density_percent": 8.0403,
+  "sparsity_percent": 91.9597,
+  "global_mean_rating": 3.8493,
+  "global_std_rating": 1.0202
+}
