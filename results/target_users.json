@@ -1,0 +1,158 @@
+{
+  "low_activity": [
+    {
+      "user_id": 18228,
+      "train_count": 33,
+      "test_count": 10
+    },
+    {
+      "user_id": 31276,
+      "train_count": 47,
+      "test_count": 14
+    },
+    {
+      "user_id": 25379,
+      "train_count": 48,
+      "test_count": 15
+    },
+    {
+      "user_id": 13000,
+      "train_count": 53,
+      "test_count": 25
+    },
+    {
+      "user_id": 52479,
+      "train_count": 54,
+      "test_count": 21
+    },
+    {
+      "user_id": 12827,
+      "train_count": 65,
+      "test_count": 29
+    },
+    {
+      "user_id": 28301,
+      "train_count": 67,
+      "test_count": 17
+    },
+    {
+      "user_id": 50017,
+      "train_count": 67,
+      "test_count": 22
+    },
+    {
+      "user_id": 38734,
+      "train_count": 69,
+      "test_count": 26
+    },
+    {
+      "user_id": 7734,
+      "train_count": 70,
+      "test_count": 21
+    }
+  ],
+  "medium_activity": [
+    {
+      "user_id": 20467,
+      "train_count": 72,
+      "test_count": 39
+    },
+    {
+      "user_id": 45835,
+      "train_count": 73,
+      "test_count": 32
+    },
+    {
+      "user_id": 36817,
+      "train_count": 74,
+      "test_count": 29
+    },
+    {
+      "user_id": 3243,
+      "train_count": 75,
+      "test_count": 19
+    },
+    {
+      "user_id": 16711,
+      "train_count": 76,
+      "test_count": 19
+    },
+    {
+      "user_id": 4052,
+      "train_count": 79,
+      "test_count": 24
+    },
+    {
+      "user_id": 31655,
+      "train_count": 79,
+      "test_count": 33
+    },
+    {
+      "user_id": 14235,
+      "train_count": 81,
+      "test_count": 26
+    },
+    {
+      "user_id": 36156,
+      "train_count": 81,
+      "test_count": 30
+    },
+    {
+      "user_id": 11428,
+      "train_count": 83,
+      "test_count": 25
+    }
+  ],
+  "high_activity": [
+    {
+      "user_id": 17228,
+      "train_count": 85,
+      "test_count": 22
+    },
+    {
+      "user_id": 9369,
+      "train_count": 87,
+      "test_count": 23
+    },
+    {
+      "user_id": 25255,
+      "train_count": 87,
+      "test_count": 21
+    },
+    {
+      "user_id": 35521,
+      "train_count": 88,
+      "test_count": 33
+    },
+    {
+      "user_id": 11030,
+      "train_count": 90,
+      "test_count": 35
+    },
+    {
+      "user_id": 5912,
+      "train_count": 91,
+      "test_count": 31
+    },
+    {
+      "user_id": 21150,
+      "train_count": 91,
+      "test_count": 30
+    },
+    {
+      "user_id": 22572,
+      "train_count": 95,
+      "test_count": 35
+    },
+    {
+      "user_id": 7563,
+      "train_count": 102,
+      "test_count": 37
+    },
+    {
+      "user_id": 6252,
+      "train_count": 109,
+      "test_count": 32
+    }
+  ]
+}
