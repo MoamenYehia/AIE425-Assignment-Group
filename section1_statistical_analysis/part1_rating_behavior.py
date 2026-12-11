@@ -293,6 +293,80 @@ def categorize_user_habits(
 
     return category_summary_df
 
+def analyze_activity_vs_rating(user_stats: pd.DataFrame, results_dir: Path) -> None:
+    """
+    Task 7:
+    Checks whether users with more ratings give higher or lower average ratings
+    using Pearson correlation and a simple scatter plot.
+    """
+    x = user_stats["rating_count"].to_numpy()
+    y = user_stats["mean_rating"].to_numpy()
+
+    # Calculate Pearson correlation r between activity count and mean rating
+    corr = float(np.corrcoef(x, y)[0, 1])
+
+    # Create simple scatter plot
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.scatter(x, y, alpha=0.35, color="#2563EB", edgecolors="none", s=18)
+
+    # Add a simple linear trendline (y = m*x + b)
+    slope, intercept = np.polyfit(x, y, 1)
+    x_line = np.linspace(x.min(), x.max(), 100)
+    ax.plot(x_line, slope * x_line + intercept, color="#DC2626", linewidth=2, label=f"Trendline (r = {corr:.4f})")
+
+    ax.set_title("User Rating Activity vs. Average Rating", fontsize=12, fontweight="bold")
+    ax.set_xlabel("Number of Ratings per User (Activity)", fontsize=10)
+    ax.set_ylabel("User Average Rating", fontsize=10)
+    ax.legend()
+    ax.grid(True, linestyle="--", alpha=0.4)
+
+    plt.tight_layout()
+    plot_path = results_dir / "s1_activity_vs_mean_rating.png"
+    plt.savefig(plot_path, dpi=300)
+    plt.close(fig)
+
+    print("\n=== TASK 7: ACTIVITY VS. AVERAGE RATING ===")
+    print(f"  Correlation (r) between rating_count and mean_rating: {corr:.4f}")
+    print(f"  Trendline slope: {slope:.6f}")
+    print(f"  Saved plot to: {plot_path}")
+
+
+def find_identical_mean_counterexamples(
+    df: pd.DataFrame, user_stats: pd.DataFrame, results_dir: Path
+) -> None:
+    """
+    Task 8:
+    Finds 3 users with nearly identical average ratings (~3.80) but
+    substantially different rating histories (low book overlap / different spreads).
+    """
+    # Filter moderate-activity users whose mean_rating is very close to 3.80
+    candidates = user_stats[
+        (user_stats["mean_rating"].between(3.795, 3.805))
+        & (user_stats["rating_count"].between(40, 120))
+    ].sort_values(by=["std_rating", "user_id"], ascending=[True, True])
+
+    # Pick 3 users with noticeably different rating spreads (lowest, middle, highest std)
+    chosen = pd.concat([
+        candidates.iloc[[0]],
+        candidates.iloc[[len(candidates) // 2]],
+        candidates.iloc[[-1]],
+    ])
+
+    user_ids = chosen["user_id"].tolist()
+    user_books = {uid: set(df[df["user_id"] == uid]["book_id"]) for uid in user_ids}
+
+    print("\n=== TASK 8: 3 USERS WITH IDENTICAL MEANS BUT DIFFERENT HISTORIES ===")
+    print(chosen[["user_id", "rating_count", "mean_rating", "std_rating"]].to_string(index=False))
+
+    # Show pairwise book overlap between the 3 users
+    for i in range(len(user_ids)):
+        for j in range(i + 1, len(user_ids)):
+            u1, u2 = user_ids[i], user_ids[j]
+            overlap = len(user_books[u1] & user_books[u2])
+            print(f"  Overlap between User {u1} and User {u2}: {overlap} common books")
+
+    chosen.to_csv(results_dir / "s1_identical_mean_users.csv", index=False)
+
 if __name__ == "__main__":
     root = get_project_root()
     data_path = root / "dataset" / "goodbooks_subset.csv"
@@ -306,3 +380,5 @@ if __name__ == "__main__":
     plot_rating_distribution(global_dist_df, out_dir)
     analyze_top_items_concentration(item_stats, summary["N_r_observed_ratings"], out_dir)
     categorize_user_habits(user_stats, out_dir)
+    analyze_activity_vs_rating(user_stats, out_dir)
+    find_identical_mean_counterexamples(ratings_df, user_stats, out_dir)
