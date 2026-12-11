@@ -99,6 +99,199 @@ def compute_basic_stats_and_sparsity(
 
     return user_stats, item_stats, summary
 
+def plot_rating_distribution(global_dist: pd.DataFrame, results_dir: Path) -> dict:
+    """
+    Task 3:
+    Plots the global rating frequency distribution bar chart with exact count
+    and percentage annotations, diagnoses distribution shape (J-shaped vs. U-shaped),
+    and saves both the plot and diagnosis summary.
+    """
+    # 1. Create figure and axes objects using Matplotlib's object-oriented API
+    fig, ax = plt.subplots(figsize=(8.5, 5.2))
+
+    # 2. Extract x-axis labels and y-axis values from the sorted distribution DataFrame
+    ratings = global_dist["rating_value"].map(lambda x: f"{x:.1f}")
+    freqs = global_dist["frequency"].to_numpy()
+    pcts = global_dist["percentage"].to_numpy()
+
+    # 3. Draw vertical bars (using blue palette)
+    bars = ax.bar(
+        x=ratings,
+        height=freqs,
+        color="#2563EB",
+        edgecolor="#1E3A8A",
+        linewidth=1.2,
+        width=0.55,
+        zorder=3,
+    )
+
+    # 4. Annotate each bar with exact count and percentage above its top edge
+    max_freq = int(freqs.max())
+    for bar, freq, pct in zip(bars, freqs, pcts):
+        bar_x_center = bar.get_x() + (bar.get_width() / 2.0)
+        bar_top_y = bar.get_height()
+        ax.text(
+            x=bar_x_center,
+            y=bar_top_y + (max_freq * 0.018),
+            s=f"{int(freq):,}\n({pct:.2f}%)",
+            ha="center",
+            va="bottom",
+            fontsize=9,
+            fontweight="bold",
+            color="#0F172A",
+        )
+
+    # 5. Format titles, axis labels, grid, and y-axis headroom
+    ax.set_title(
+        "Global Rating Frequency Distribution (Goodbooks-10k Subset)",
+        fontsize=12,
+        fontweight="bold",
+        pad=12,
+    )
+    ax.set_xlabel("Explicit Rating Value (1.0 to 5.0 Stars)", fontsize=10, fontweight="bold")
+    ax.set_ylabel("Number of Observed Ratings", fontsize=10, fontweight="bold")
+    ax.set_ylim(0, max_freq * 1.18)
+    ax.grid(axis="y", linestyle="--", alpha=0.45, zorder=0)
+
+    # Remove top and right border spines for a cleaner academic chart
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+    # 6. Save high-resolution figure and close memory buffer
+    plt.tight_layout()
+    plot_path = results_dir / "s1_rating_distribution.png"
+    plt.savefig(plot_path, dpi=300)
+    plt.close(fig)
+
+    # 7. Quantitative shape diagnosis for report & Q1.1
+    pct_1_star = float(global_dist.loc[global_dist["rating_value"] == 1.0, "percentage"].iloc[0])
+    pct_4_5_stars = float(
+        global_dist.loc[global_dist["rating_value"].isin([4.0, 5.0]), "percentage"].sum()
+    )
+    skewness_value = float(
+        np.repeat(global_dist["rating_value"].to_numpy(), freqs).mean()
+        - np.median(np.repeat(global_dist["rating_value"].to_numpy(), freqs))
+    )
+
+    diagnosis = {
+        "distribution_shape": "Left-skewed / J-like positive bias (NOT U-shaped)",
+        "pct_1_star": round(pct_1_star, 2),
+        "pct_4_and_5_stars_combined": round(pct_4_5_stars, 2),
+        "mean_minus_median": round(skewness_value, 4),
+        "plot_saved_to": str(plot_path.name),
+    }
+
+    with open(results_dir / "s1_distribution_diagnosis.json", "w", encoding="utf-8") as f:
+        json.dump(diagnosis, f, indent=2)
+
+    print("\n=== TASK 3: RATING DISTRIBUTION SHAPE ===")
+    for k, v in diagnosis.items():
+        print(f"  {k}: {v}")
+
+    return diagnosis
+
+def analyze_top_items_concentration(
+    item_stats: pd.DataFrame, total_ratings: int, results_dir: Path
+) -> dict:
+    """
+    Task 4:
+    Identifies the top 10% most frequently rated books and computes their
+    share of all observed ratings (long-tail popularity concentration).
+    """
+    # Sort books descending by rating_count; break ties deterministically by book_id
+    sorted_items = item_stats.sort_values(
+        by=["rating_count", "book_id"], ascending=[False, True]
+    ).reset_index(drop=True)
+
+    # Top 10% count (10% of 1,500 = 150 items)
+    top_10_pct_count = max(1, int(round(0.10 * len(sorted_items))))
+    top_items_df = sorted_items.head(top_10_pct_count).copy()
+
+    top_ratings_sum = int(top_items_df["rating_count"].sum())
+    top_share_pct = (top_ratings_sum / total_ratings) * 100.0
+
+    concentration_summary = {
+        "total_items": int(len(sorted_items)),
+        "top_10_percent_item_count": top_10_pct_count,
+        "ratings_in_top_10_percent_items": top_ratings_sum,
+        "share_of_all_ratings_percent": round(top_share_pct, 2),
+        "remaining_90_percent_share_percent": round(100.0 - top_share_pct, 2),
+        "most_rated_book_id": int(sorted_items.iloc[0]["book_id"]),
+        "most_rated_book_count": int(sorted_items.iloc[0]["rating_count"]),
+        "least_rated_book_count": int(sorted_items.iloc[-1]["rating_count"]),
+    }
+
+    top_items_df.to_csv(results_dir / "s1_top10_percent_items.csv", index=False)
+    with open(results_dir / "s1_popularity_concentration.json", "w", encoding="utf-8") as f:
+        json.dump(concentration_summary, f, indent=2)
+
+    print("\n=== TASK 4: TOP 10% ITEM CONCENTRATION ===")
+    for k, v in concentration_summary.items():
+        print(f"  {k}: {v}")
+
+    return concentration_summary
+
+
+def categorize_user_habits(
+    user_stats: pd.DataFrame,
+    results_dir: Path,
+    strict_upper: float = 3.50,
+    generous_lower: float = 4.10,
+) -> pd.DataFrame:
+    """
+    Tasks 5 & 6:
+    Categorizes users into Strict (< 3.50), Moderate (3.50 to 4.10), and
+    Generous (> 4.10) based on their personal mean rating, then compares
+    group proportions and rating activity levels.
+    """
+    df_users = user_stats.copy()
+
+    # Define deterministic classification rule using np.select
+    conditions = [
+        df_users["mean_rating"] < strict_upper,
+        (df_users["mean_rating"] >= strict_upper) & (df_users["mean_rating"] <= generous_lower),
+        df_users["mean_rating"] > generous_lower,
+    ]
+    choices = ["Strict", "Moderate", "Generous"]
+    df_users["rater_category"] = np.select(conditions, choices, default="Moderate")
+
+    # Aggregate category counts, proportions, and rating activity statistics
+    category_order = ["Strict", "Moderate", "Generous"]
+    summary_rows = []
+    total_users = len(df_users)
+
+    for cat in category_order:
+        subset = df_users[df_users["rater_category"] == cat]
+        count = len(subset)
+        prop_pct = (count / total_users) * 100.0
+        summary_rows.append(
+            {
+                "rater_category": cat,
+                "criteria": (
+                    f"mean < {strict_upper:.2f}"
+                    if cat == "Strict"
+                    else f"{strict_upper:.2f} <= mean <= {generous_lower:.2f}"
+                    if cat == "Moderate"
+                    else f"mean > {generous_lower:.2f}"
+                ),
+                "user_count": count,
+                "proportion_percent": round(prop_pct, 2),
+                "mean_activity_ratings": round(float(subset["rating_count"].mean()), 2),
+                "median_activity_ratings": round(float(subset["rating_count"].median()), 2),
+                "group_avg_rating": round(float(subset["mean_rating"].mean()), 4),
+            }
+        )
+
+    category_summary_df = pd.DataFrame(summary_rows)
+
+    # Save updated user_stats with category labels + category summary table
+    df_users.to_csv(results_dir / "s1_user_stats.csv", index=False)
+    category_summary_df.to_csv(results_dir / "s1_user_categories_summary.csv", index=False)
+
+    print("\n=== TASKS 5 & 6: USER RATING HABIT CATEGORIES ===")
+    print(category_summary_df.to_string(index=False))
+
+    return category_summary_df
 
 if __name__ == "__main__":
     root = get_project_root()
@@ -107,4 +300,9 @@ if __name__ == "__main__":
     out_dir.mkdir(parents=True, exist_ok=True)
 
     ratings_df = pd.read_csv(data_path)
-    compute_basic_stats_and_sparsity(ratings_df, out_dir)
+    user_stats, item_stats, summary = compute_basic_stats_and_sparsity(ratings_df, out_dir)
+
+    global_dist_df = pd.read_csv(out_dir / "s1_global_rating_distribution.csv")
+    plot_rating_distribution(global_dist_df, out_dir)
+    analyze_top_items_concentration(item_stats, summary["N_r_observed_ratings"], out_dir)
+    categorize_user_habits(user_stats, out_dir)

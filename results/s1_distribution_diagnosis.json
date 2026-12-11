@@ -1,0 +1,7 @@
+{
+  "distribution_shape": "Left-skewed / J-like positive bias (NOT U-shaped)",
+  "pct_1_star": 2.52,
+  "pct_4_and_5_stars_combined": 65.72,
+  "mean_minus_median": -0.1507,
+  "plot_saved_to": "s1_rating_distribution.png"
+}

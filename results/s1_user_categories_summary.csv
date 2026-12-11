@@ -1,0 +1,4 @@
+rater_category,criteria,user_count,proportion_percent,mean_activity_ratings,median_activity_ratings,group_avg_rating
+Strict,mean < 3.50,614,20.47,122.47,123.5,3.2253
+Moderate,3.50 <= mean <= 4.10,1533,51.1,120.89,123.0,3.7988
+Generous,mean > 4.10,853,28.43,118.76,120.0,4.4066

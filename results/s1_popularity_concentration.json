@@ -1,0 +1,10 @@
+{
+  "total_items": 1500,
+  "top_10_percent_item_count": 150,
+  "ratings_in_top_10_percent_items": 123617,
+  "share_of_all_ratings_percent": 34.17,
+  "remaining_90_percent_share_percent": 65.83,
+  "most_rated_book_id": 1,
+  "most_rated_book_count": 1463,
+  "least_rated_book_count": 69
+}
